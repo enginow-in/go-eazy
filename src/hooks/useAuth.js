@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { supabase } from '../lib/supabase'
 import { setUser, setProfile, logout, setLoading } from '../store/authSlice'
+import { beginGlobalLoading, endGlobalLoading } from '../store/uiSlice'
 
 export const useAuth = () => {
   const dispatch = useDispatch()
@@ -36,6 +37,7 @@ export const useAuth = () => {
   }, [])
 
   const fetchProfile = async (userId) => {
+    dispatch(beginGlobalLoading())
     try {
       // First try to fetch
       let { data, error } = await supabase
@@ -109,6 +111,8 @@ export const useAuth = () => {
     } catch (err) {
       console.error('Auth: fetchProfile catch block', err)
       dispatch(setLoading(false))
+    } finally {
+      dispatch(endGlobalLoading())
     }
   }
 

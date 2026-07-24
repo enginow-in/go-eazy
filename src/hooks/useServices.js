@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { supabase } from '../lib/supabase'
+import { beginGlobalLoading, endGlobalLoading } from '../store/uiSlice'
 import {
   setServices, appendServices, setCurrentService,
   setReviews, addReview, removeReview,
@@ -23,6 +24,7 @@ export const useServices = () => {
 
   // ── Fetch Services List ─────────────────────────────────────────────
   const fetchServices = useCallback(async (reset = false) => {
+    dispatch(beginGlobalLoading())
     dispatch(setServiceLoading(true))
     try {
       const from = reset ? 0 : page * PAGE_SIZE
@@ -59,6 +61,7 @@ export const useServices = () => {
       dispatch(setServices([]))
     } finally {
       dispatch(setServiceLoading(false))
+      dispatch(endGlobalLoading())
     }
   }, [filters, page, dispatch])
 
@@ -66,6 +69,7 @@ export const useServices = () => {
   // Clears stale data first, then fetches. Providers can view their own
   // service regardless of verification/payment status.
   const fetchServiceById = useCallback(async (id) => {
+    dispatch(beginGlobalLoading())
     dispatch(setCurrentService(null)) // Clear stale service immediately
     try {
       const { data, error } = await supabase
@@ -84,6 +88,8 @@ export const useServices = () => {
     } catch (err) {
       console.error('fetchServiceById error:', err)
       dispatch(setCurrentService(null))
+    } finally {
+      dispatch(endGlobalLoading())
     }
   }, [dispatch])
 
@@ -102,6 +108,7 @@ export const useServices = () => {
 
   // ── Fetch Reviews for a Provider ───────────────────────────────────
   const fetchReviews = useCallback(async (serviceProviderId) => {
+    dispatch(beginGlobalLoading())
     dispatch(setReviewsLoading(true))
     try {
       const { data, error } = await supabase
@@ -116,6 +123,7 @@ export const useServices = () => {
       console.error('fetchReviews error:', err)
     } finally {
       dispatch(setReviewsLoading(false))
+      dispatch(endGlobalLoading())
     }
   }, [dispatch])
 
