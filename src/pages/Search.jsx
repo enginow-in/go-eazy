@@ -17,10 +17,10 @@ import { RecommendedSection } from '../components/property/RecommendedSection'
 export const Search = () => {
   const { t } = useTranslation()
   const dispatch = useDispatch()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { listings, filters, loading, hasMore, fetchProperties, updateFilters, totalCount } = useProperties()
   
-  const [viewMode, setViewMode] = useState('grid')
+  const viewMode = searchParams.get('view') === 'list' ? 'list' : 'grid'
   const [showFilters, setShowFilters] = useState(false)
   const [localFilters, setLocalFilters] = useState({
     city: filters.city || '', 
@@ -60,6 +60,13 @@ export const Search = () => {
   const applyFilters = () => {
     updateFilters(localFilters)
     setShowFilters(false)
+  }
+
+  const setViewMode = (mode) => {
+    const nextParams = new URLSearchParams(searchParams)
+    if (mode === 'list') nextParams.set('view', 'list')
+    else nextParams.delete('view')
+    setSearchParams(nextParams, { replace: true })
   }
 
   useEffect(() => {
