@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { supabase } from '../lib/supabase'
+import { beginGlobalLoading, endGlobalLoading } from '../store/uiSlice'
 import { MOCK_PROPERTIES } from '../utils/constants'
 import {
   setListings, appendListings, setFeatured, setCurrentProperty,
@@ -30,6 +31,7 @@ export const useProperties = () => {
   const { user, profile } = useSelector(s => s.auth)
 
   const fetchProperties = useCallback(async (reset = false) => {
+    dispatch(beginGlobalLoading())
     dispatch(setLoading(true))
     try {
       let query = supabase
@@ -75,10 +77,12 @@ export const useProperties = () => {
       dispatch(setListings([]))
     } finally {
       dispatch(setLoading(false))
+      dispatch(endGlobalLoading())
     }
   }, [filters, page, dispatch])
 
   const fetchFeatured = useCallback(async () => {
+    dispatch(beginGlobalLoading())
     try {
       const { data, error } = await supabase
         .from('properties')
@@ -90,6 +94,8 @@ export const useProperties = () => {
       dispatch(setFeatured(data?.length ? data : MOCK_PROPERTIES.sort((a, b) => b.views - a.views).slice(0, 8)))
     } catch {
       dispatch(setFeatured(MOCK_PROPERTIES.sort((a, b) => b.views - a.views).slice(0, 8)))
+    } finally {
+      dispatch(endGlobalLoading())
     }
   }, [dispatch])
 
@@ -110,6 +116,7 @@ export const useProperties = () => {
   }, [])
 
   const fetchPropertyById = useCallback(async (id) => {
+    dispatch(beginGlobalLoading())
     dispatch(setLoading(true))
     try {
       const { data, error } = await supabase
@@ -128,6 +135,7 @@ export const useProperties = () => {
       console.error('Error fetching property:', err)
     } finally {
       dispatch(setLoading(false))
+      dispatch(endGlobalLoading())
     }
   }, [user, dispatch])
 
@@ -160,6 +168,7 @@ export const useProperties = () => {
   }, [user])
 
   const fetchReviews = useCallback(async (propertyId) => {
+    dispatch(beginGlobalLoading())
     dispatch(setReviewsLoading(true))
     try {
       const { data, error } = await supabase
@@ -174,6 +183,7 @@ export const useProperties = () => {
       console.error('fetchReviews error:', err)
     } finally {
       dispatch(setReviewsLoading(false))
+      dispatch(endGlobalLoading())
     }
   }, [dispatch])
 
