@@ -1,13 +1,26 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useId } from 'react'
 import { cn } from '../../utils/helpers'
 import { X } from 'lucide-react'
 
 export const Modal = ({ open, onClose, children, title, size = 'md', className = '' }) => {
+  const titleId = useId()
+
   useEffect(() => {
-    if (open) document.body.style.overflow = 'hidden'
-    else document.body.style.overflow = ''
-    return () => { document.body.style.overflow = '' }
-  }, [open])
+    if (!open) return
+
+    const previousOverflow = document.body.style.overflow
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose()
+    }
+
+    document.body.style.overflow = 'hidden'
+    document.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [open, onClose])
 
   if (!open) return null
 
@@ -29,6 +42,9 @@ export const Modal = ({ open, onClose, children, title, size = 'md', className =
 
       {/* Modal */}
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
         className={cn(
           'relative w-full bg-white rounded-xl shadow-2xl',
           'max-h-[90vh] overflow-y-auto',
@@ -41,7 +57,7 @@ export const Modal = ({ open, onClose, children, title, size = 'md', className =
         {/* Header */}
         {title && (
           <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-            <h2 className="text-lg font-bold text-gray-900">{title}</h2>
+            <h2 id={titleId} className="text-lg font-bold text-gray-900">{title}</h2>
             <button
               onClick={onClose}
               className="p-2 rounded-full hover:bg-gray-100 transition-colors text-gray-500"
