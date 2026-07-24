@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Heart, Clock, User as UserIcon, ChevronLeft, Bell, Calendar, MapPin } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Heart, Clock, User as UserIcon, ChevronLeft, Bell, Calendar, MapPin, FileText, Plus } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useProperties } from '../hooks/useProperties'
 import { PropertyCard } from '../components/property/PropertyCard'
 import { supabase } from '../lib/supabase'
 import { MOCK_PROPERTIES } from '../utils/constants'
 import { Skeleton } from '../components/ui/Skeleton'
+import { LeaseBuilderModal } from '../components/legal/LeaseBuilderModal'
 
 export const UserDashboard = () => {
+  const navigate = useNavigate()
   const { user, profile } = useAuth()
   const { favorites, recentlyViewed } = useProperties()
   const [favProps, setFavProps] = useState([])
@@ -19,6 +21,17 @@ export const UserDashboard = () => {
   const [showNotifications, setShowNotifications] = useState(false)
   const [myVisits, setMyVisits] = useState([])
   const [loadingData, setLoadingData] = useState(true)
+  const [agreements, setAgreements] = useState([])
+  const [showLeaseBuilder, setShowLeaseBuilder] = useState(false)
+
+  useEffect(() => {
+    loadAgreements()
+  }, [])
+
+  const loadAgreements = () => {
+    const stored = JSON.parse(localStorage.getItem('goeazy_agreements') || '[]')
+    setAgreements(stored)
+  }
 
   useEffect(() => {
     if (user) {
@@ -289,6 +302,81 @@ export const UserDashboard = () => {
              </div>
           )}
         </div>
+
+       {/* SmartLease Management Hub */}
+        <div className="mb-12">
+          <div className="flex items-center justify-between gap-4 mb-6">
+            <div className="flex items-center gap-3">
+              <FileText size={24} className="text-[#CA3433]" />
+              <div>
+                <h2 className="text-xl font-black text-gray-900 font-display leading-none">GoEazy SmartLease™ Hub</h2>
+                <span className="text-[10px] text-gray-400 mt-1 font-medium bg-gray-50 px-2 py-0.5 rounded-md inline-block uppercase tracking-wider">
+                  Digital E-Sign Agreements
+                </span>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowLeaseBuilder(true)}
+              className="bg-[#CA3433] hover:bg-[#b02a29] text-white text-xs font-extrabold px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all"
+            >
+              <Plus size={16} /> Draft New Lease
+            </button>
+          </div>
+
+          {agreements.length === 0 ? (
+            <div className="bg-white p-8 rounded-3xl border border-gray-100 text-center shadow-sm">
+              <FileText size={32} className="mx-auto text-gray-300 mb-3" />
+              <p className="text-sm font-bold text-gray-800 font-display">No Digital Lease Agreements Yet</p>
+              <p className="text-xs text-gray-500 mt-1 mb-4">Draft a legally structured digital contract with prefilled property terms and e-signatures.</p>
+              <button
+                onClick={() => setShowLeaseBuilder(true)}
+                className="bg-[#fdf2f2] text-[#CA3433] hover:bg-[#fbe1e1] text-xs font-extrabold px-5 py-2.5 rounded-xl transition-colors inline-flex items-center gap-1.5"
+              >
+                <Plus size={14} /> Create First SmartLease
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {agreements.map(agreement => (
+                <div key={agreement.id} className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <h3 className="font-bold text-gray-900 text-sm line-clamp-1">{agreement.propertyTitle}</h3>
+                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider border ${
+                        agreement.status === 'fully_signed' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-amber-50 text-amber-700 border-amber-200'
+                      }`}>
+                        {agreement.status === 'fully_signed' ? 'Signed' : 'Pending Sign'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-500 line-clamp-1">{agreement.propertyAddress}</p>
+                    <div className="mt-3 pt-3 border-t border-gray-50 flex items-center justify-between text-xs font-semibold text-gray-700">
+                      <span>₹{Number(agreement.monthlyRent).toLocaleString('en-IN')}/mo</span>
+                      <span className="text-gray-400 text-[11px] font-normal">{agreement.noticePeriod} Notice</span>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Link
+                      to={`/agreements/${agreement.id}`}
+                      className="flex-1 text-center py-2 bg-gray-900 hover:bg-black text-white rounded-xl text-xs font-extrabold transition-colors"
+                    >
+                      View & Sign
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <LeaseBuilderModal
+          isOpen={showLeaseBuilder}
+          onClose={() => setShowLeaseBuilder(false)}
+          currentUser={user}
+          onCreated={(newAgreement) => {
+            loadAgreements()
+            navigate(`/agreements/${newAgreement.id}`)
+          }}
+        />
 
       </div>
     </div>

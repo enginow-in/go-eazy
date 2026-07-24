@@ -33,6 +33,7 @@ const PrivacyPolicy           = lazy(() => import('./pages/legal/PrivacyPolicy')
 const TermsOfService          = lazy(() => import('./pages/legal/TermsOfService'))
 const CookiePolicy            = lazy(() => import('./pages/legal/CookiePolicy'))
 const RefundPolicy            = lazy(() => import('./pages/legal/RefundPolicy'))
+const LeaseDocumentView       = lazy(() => import('./pages/legal/LeaseDocumentView'))
 
 const PageSpinner = () => (
   <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -64,6 +65,7 @@ function App() {
           <Route path="/" element={<Navigate to="/search" replace />} />
           <Route path="/search" element={<Search />} />
           <Route path="/property/:id" element={<PropertyDetail />} />
+          <Route path="/agreements/:id" element={<LeaseDocumentView />} />
           
           {/* Legal Routes */}
           <Route path="/privacy" element={<PrivacyPolicy />} />

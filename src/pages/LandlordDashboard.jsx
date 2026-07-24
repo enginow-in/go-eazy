@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Plus, Home, Eye, Edit, Trash2, ArrowRight, ArrowLeft, List as ListIcon, Calendar, Check, X } from 'lucide-react'
+import { useNavigate, Link } from 'react-router-dom'
+import { Plus, Home, Eye, Edit, Trash2, ArrowRight, ArrowLeft, List as ListIcon, Calendar, Check, X, FileText } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useProperties } from '../hooks/useProperties'
 import { Button } from '../components/ui/Button'
@@ -10,6 +10,7 @@ import { formatPriceShort, cn } from '../utils/helpers'
 import toast from 'react-hot-toast'
 import { Skeleton } from '../components/ui/Skeleton'
 import { supabase } from '../lib/supabase'
+import { LeaseBuilderModal } from '../components/legal/LeaseBuilderModal'
 
 export const LandlordDashboard = () => {
   const { user, profile } = useAuth()
@@ -22,6 +23,17 @@ export const LandlordDashboard = () => {
   const [siteVisits, setSiteVisits] = useState([])
   const [loadingVisits, setLoadingVisits] = useState(true)
   const [actioningVisitId, setActioningVisitId] = useState(null)
+  const [agreements, setAgreements] = useState([])
+  const [showLeaseBuilder, setShowLeaseBuilder] = useState(false)
+
+  useEffect(() => {
+    loadAgreements()
+  }, [])
+
+  const loadAgreements = () => {
+    const stored = JSON.parse(localStorage.getItem('goeazy_agreements') || '[]')
+    setAgreements(stored)
+  }
 
   useEffect(() => {
     if (user) {
@@ -211,6 +223,63 @@ export const LandlordDashboard = () => {
           </div>
         )}
 
+        {/* SmartLease Hub */}
+        <div className="mb-10 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+          <div className="flex items-center justify-between gap-4 mb-4">
+            <div className="flex items-center gap-3">
+              <FileText size={24} className="text-[#CA3433]" />
+              <div>
+                <h2 className="text-xl font-bold text-gray-900 font-display leading-tight">SmartLease™ Agreements</h2>
+                <p className="text-xs text-gray-500">Draft legal tenancy contracts & collect digital signatures</p>
+              </div>
+            </div>
+            <Button
+              onClick={() => setShowLeaseBuilder(true)}
+              variant="primary"
+              size="sm"
+              leftIcon={<Plus size={16} />}
+            >
+              Draft Lease
+            </Button>
+          </div>
+
+          {agreements.length === 0 ? (
+            <div className="text-center py-6 bg-gray-50/50 rounded-xl border border-dashed border-gray-200">
+              <p className="text-xs font-medium text-gray-500">No tenancy contracts drafted yet.</p>
+              <button
+                onClick={() => setShowLeaseBuilder(true)}
+                className="mt-2 text-xs font-bold text-[#CA3433] hover:underline"
+              >
+                + Draft a new digital contract
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {agreements.map(agreement => (
+                <div key={agreement.id} className="p-4 bg-gray-50 rounded-xl border border-gray-200 flex flex-col justify-between space-y-3">
+                  <div>
+                    <div className="flex justify-between items-start gap-2">
+                      <h4 className="font-bold text-gray-900 text-xs line-clamp-1">{agreement.propertyTitle}</h4>
+                      <span className={`text-[9px] font-black px-2 py-0.5 rounded uppercase tracking-wider ${
+                        agreement.status === 'fully_signed' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'
+                      }`}>
+                        {agreement.status === 'fully_signed' ? 'Signed' : 'Pending'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-gray-500 mt-1">Tenant: {agreement.tenantName}</p>
+                  </div>
+                  <Link
+                    to={`/agreements/${agreement.id}`}
+                    className="w-full text-center py-1.5 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-lg transition-colors"
+                  >
+                    View Agreement
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
         {/* Listings Header */}
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-bold text-gray-900 font-display">
@@ -374,6 +443,16 @@ export const LandlordDashboard = () => {
         )}
 
         {/* View All CTA below cards when in preview mode */}
+
+        <LeaseBuilderModal
+          isOpen={showLeaseBuilder}
+          onClose={() => setShowLeaseBuilder(false)}
+          currentUser={user}
+          onCreated={(newAgreement) => {
+            loadAgreements()
+            navigate(`/agreements/${newAgreement.id}`)
+          }}
+        />
 
       </div>
     </div>
