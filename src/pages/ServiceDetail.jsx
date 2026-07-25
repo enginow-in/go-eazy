@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next'
 import 'swiper/css'
 import 'swiper/css/pagination'
 import 'swiper/css/navigation'
+import { copyText } from '../utils/clipboard'
 import { useServices } from '../hooks/useServices'
 import { Button } from '../components/ui/Button'
 import { Skeleton } from '../components/ui/Skeleton'
@@ -127,9 +128,9 @@ export const ServiceDetail = () => {
     toast.success(t('services.reviews.contactUnlocked'))
   }
 
-  const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href)
-    toast.success(t('property.sections.linkCopied'))
+  const handleShare = async () => {
+    if (await copyText(window.location.href)) toast.success(t('property.sections.linkCopied'))
+    else toast.error('Unable to copy link')
   }
 
   const handleSubmitReview = async () => {
