@@ -2,10 +2,6 @@
 import React, { Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { Layout } from './components/layout/Layout'
-import { Home } from './pages/Home'
-import { Search } from './pages/Search'
-import { NotFound } from './pages/NotFound'
-import { NearbyServices } from './pages/NearbyServices'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { AppInitializer } from './components/common/AppInitializer'
 import { RoleSelectionModal } from './components/auth/RoleSelectionModal'
@@ -13,10 +9,13 @@ import { OnboardingQuiz } from './components/common/OnboardingQuiz'
 import { useSelector } from 'react-redux'
 import { useAuth } from './hooks/useAuth'
 import ScrollToTop from './components/common/ScrollToTop'
+import { Skeleton } from './components/ui/Skeleton'
 
-// Heavy pages: lazy-loaded into separate chunks to prevent
-// "Cannot access X before initialization" TDZ errors from
-// Rolldown bundling all module graphs together.
+// Heavy pages: lazy-loaded into separate chunks
+const Home                    = lazy(() => import('./pages/Home').then(m => ({ default: m.Home })))
+const Search                  = lazy(() => import('./pages/Search').then(m => ({ default: m.Search })))
+const NotFound                = lazy(() => import('./pages/NotFound').then(m => ({ default: m.NotFound })))
+const NearbyServices          = lazy(() => import('./pages/NearbyServices').then(m => ({ default: m.NearbyServices })))
 const PropertyDetail          = lazy(() => import('./pages/PropertyDetail').then(m => ({ default: m.PropertyDetail })))
 const UserDashboard           = lazy(() => import('./pages/UserDashboard').then(m => ({ default: m.UserDashboard })))
 const SavedProperties         = lazy(() => import('./pages/SavedProperties').then(m => ({ default: m.SavedProperties })))
@@ -34,9 +33,15 @@ const TermsOfService          = lazy(() => import('./pages/legal/TermsOfService'
 const CookiePolicy            = lazy(() => import('./pages/legal/CookiePolicy'))
 const RefundPolicy            = lazy(() => import('./pages/legal/RefundPolicy'))
 
-const PageSpinner = () => (
-  <div className="min-h-screen flex items-center justify-center bg-gray-50">
-    <div className="w-10 h-10 border-4 border-[#CA3433] border-t-transparent rounded-full animate-spin" />
+const PageSkeleton = () => (
+  <div className="min-h-screen pt-24 px-4 sm:px-10 md:px-16 lg:px-20 bg-gray-50 flex flex-col gap-6">
+    <Skeleton variant="text" className="h-10 w-1/3 mb-4" />
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      <Skeleton variant="card" className="h-64 w-full" />
+      <Skeleton variant="card" className="h-64 w-full hidden md:block" />
+      <Skeleton variant="card" className="h-64 w-full hidden lg:block" />
+      <Skeleton variant="card" className="h-64 w-full hidden xl:block" />
+    </div>
   </div>
 )
 
@@ -59,7 +64,7 @@ function App() {
       <OnboardingQuiz />
       <RoleSelectionModal />
       <Layout>
-        <Suspense fallback={<PageSpinner />}>
+        <Suspense fallback={<PageSkeleton />}>
           <Routes>
           <Route path="/" element={<Navigate to="/search" replace />} />
           <Route path="/search" element={<Search />} />
