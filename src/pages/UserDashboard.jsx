@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Heart, Clock, User as UserIcon, ChevronLeft, Bell, Calendar, MapPin } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useProperties } from '../hooks/useProperties'
@@ -9,6 +9,7 @@ import { MOCK_PROPERTIES } from '../utils/constants'
 import { Skeleton } from '../components/ui/Skeleton'
 
 export const UserDashboard = () => {
+  const navigate = useNavigate()
   const { user, profile } = useAuth()
   const { favorites, recentlyViewed } = useProperties()
   const [favProps, setFavProps] = useState([])
@@ -20,14 +21,9 @@ export const UserDashboard = () => {
   const [myVisits, setMyVisits] = useState([])
   const [loadingData, setLoadingData] = useState(true)
 
-  useEffect(() => {
-    if (user) {
-      loadProperties()
-      loadUserData()
-    }
-  }, [user, favorites, recentlyViewed]) // React to changes in the Redux IDs
 
-  const loadUserData = async () => {
+
+  const loadUserData = React.useCallback(async () => {
     if (!user) return
     try {
       setLoadingData(true)
@@ -43,7 +39,7 @@ export const UserDashboard = () => {
     } finally {
       setLoadingData(false)
     }
-  }
+  }, [user])
 
   const markAsRead = async () => {
     try {
@@ -56,7 +52,7 @@ export const UserDashboard = () => {
   
   const unreadCount = notifications.filter(n => !n.is_read).length
 
-  const loadProperties = async () => {
+  const loadProperties = React.useCallback(async () => {
     if (!user) return
     
     // Only set loading if we don't have any data yet
@@ -96,19 +92,26 @@ export const UserDashboard = () => {
     } finally {
       setLoading(false)
     }
-  }
+  }, [user, favorites, recentlyViewed, favProps.length, recentProps.length])
+
+  useEffect(() => {
+    if (user) {
+      loadProperties()
+      loadUserData()
+    }
+  }, [user, favorites, recentlyViewed, loadProperties, loadUserData]) // React to changes in the Redux IDs
 
   const LoadingRow = () => (
     <div className="flex gap-5 overflow-x-auto pb-4 scrollbar-hide">
       {[1, 2, 3, 4].map(i => (
         <div key={i} className="flex-shrink-0 w-64 rounded-xl bg-white border border-gray-100 p-3 space-y-3">
-          <Skeleton className="h-44 w-full rounded-xl" />
+          <Skeleton variant="card" className="h-44 w-full rounded-xl" />
           <div className="space-y-2 px-1">
-            <Skeleton className="h-5 w-4/5" />
-            <Skeleton className="h-4 w-3/5" />
+            <Skeleton variant="text" className="h-5 w-4/5" />
+            <Skeleton variant="text" className="h-4 w-3/5" />
             <div className="pt-1 flex gap-2">
-              <Skeleton className="h-3 w-1/4 rounded-full" />
-              <Skeleton className="h-3 w-1/4 rounded-full" />
+              <Skeleton variant="text" className="h-3 w-1/4 rounded-full" />
+              <Skeleton variant="text" className="h-3 w-1/4 rounded-full" />
             </div>
           </div>
         </div>
