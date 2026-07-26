@@ -125,63 +125,63 @@ export const LandlordDashboard = () => {
         </div>
 
         {/* Header Section */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-8">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[#ffc9c9] bg-gray-200">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6 sm:mb-8">
+          <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
+            <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-[#ffc9c9] bg-gray-200 shrink-0">
                {profile ? (
                  <img src={profile?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.email}`} alt="Avatar" className="w-full h-full object-cover"/>
                ) : (
                  <Skeleton variant="circle" className="w-full h-full" />
                )}
             </div>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 font-display">
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 font-display truncate">
                 {profile ? `Welcome, ${profile?.full_name?.split(' ')[0] || 'Landlord'}!` : <Skeleton className="h-8 w-40" />}
               </h1>
-              <p className="text-gray-500">Manage your properties and track views.</p>
+              <p className="text-xs sm:text-sm text-gray-500">Manage your properties and track views.</p>
             </div>
           </div>
-          <Button onClick={() => navigate('/landlord/properties/new')} variant="primary" leftIcon={<Plus size={18} />}>
+          <Button onClick={() => navigate('/landlord/properties/new')} variant="primary" leftIcon={<Plus size={18} />} className="w-full sm:w-auto">
             New Listing
           </Button>
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-10">
-          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mb-8 sm:mb-10">
+          <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4 sm:gap-5">
             <div className="text-[#CA3433] shrink-0">
-              <Home size={32} />
+              <Home size={24} sm:size-32 />
             </div>
             <div className="flex-1">
-              <p className="text-gray-500 text-sm font-medium">Total Listings</p>
-              {loading ? <Skeleton className="h-8 w-12 mt-1" /> : <h3 className="text-3xl font-bold text-gray-900">{totalListings}</h3>}
+              <p className="text-gray-500 text-xs sm:text-sm font-medium">Total Listings</p>
+              {loading ? <Skeleton className="h-7 sm:h-8 w-12 mt-1" /> : <h3 className="text-2xl sm:text-3xl font-bold text-gray-900">{totalListings}</h3>}
             </div>
           </div>
-          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center gap-5">
+          <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4 sm:gap-5">
             <div className="text-green-600 shrink-0">
-              <Eye size={32} />
+              <Eye size={24} sm:size-32 />
             </div>
             <div className="flex-1">
-              <p className="text-gray-500 text-sm font-medium">Total Profile Views</p>
-              {loading ? <Skeleton className="h-8 w-12 mt-1" /> : <h3 className="text-3xl font-bold text-gray-900">{totalViews}</h3>}
+              <p className="text-gray-500 text-xs sm:text-sm font-medium">Total Profile Views</p>
+              {loading ? <Skeleton className="h-7 sm:h-8 w-12 mt-1" /> : <h3 className="text-2xl sm:text-3xl font-bold text-gray-900">{totalViews}</h3>}
             </div>
           </div>
         </div>
 
         {/* Site Visit Requests */}
         {!loadingVisits && siteVisits.length > 0 && (
-          <div className="mb-10">
-            <h2 className="text-xl font-bold text-gray-900 font-display mb-4 flex items-center gap-2">
-              <Calendar size={20} className="text-[#CA3433]" />
+          <div className="mb-8 sm:mb-10">
+            <h2 className="text-lg sm:text-xl font-bold text-gray-900 font-display mb-4 flex items-center gap-2">
+              <Calendar size={18} sm:size-20 className="text-[#CA3433]" />
               Visit Requests
               <span className="bg-red-100 text-red-600 text-xs px-2 py-0.5 rounded-full font-bold">{siteVisits.length}</span>
             </h2>
             <div className="grid gap-3">
               {siteVisits.map(visit => (
-                <div key={visit.id} className="bg-white border border-gray-200 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm hover:shadow-md transition-all">
+                <div key={visit.id} className="bg-white border border-gray-200 rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 shadow-sm hover:shadow-md transition-all">
                   <div className="min-w-0 flex-1">
-                    <h4 className="font-bold text-gray-900 truncate">{visit.property?.title || 'Property'}</h4>
-                    <p className="text-sm text-gray-500 mt-0.5">
+                    <h4 className="font-bold text-gray-900 truncate text-sm sm:text-base">{visit.property?.title || 'Property'}</h4>
+                    <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
                       Requested by <span className="font-semibold text-gray-700">{visit.renter?.full_name || 'User'}</span> for <span className="font-semibold text-[#CA3433]">{new Date(visit.visit_date).toLocaleDateString()}</span>
                     </p>
                   </div>
@@ -191,18 +191,18 @@ export const LandlordDashboard = () => {
                       size="sm" 
                       onClick={() => handleVisitAction(visit.id, visit.user_id, visit.property?.title, 'approved')}
                       disabled={actioningVisitId === visit.id}
-                      className="flex-1 sm:flex-none bg-green-600 hover:bg-green-700 shadow-md shadow-green-600/20"
+                      className="flex-1 sm:flex-none bg-green-600 hover:bg-green-700 shadow-md shadow-green-600/20 text-xs sm:text-sm"
                     >
-                      <Check size={16} className="mr-1" /> Approve
+                      <Check size={14} sm:size-16 className="mr-1" /> Approve
                     </Button>
                     <Button 
                       variant="secondary" 
                       size="sm" 
                       onClick={() => handleVisitAction(visit.id, visit.user_id, visit.property?.title, 'declined')}
                       disabled={actioningVisitId === visit.id}
-                      className="flex-1 sm:flex-none text-red-600 hover:bg-red-50 border-red-100"
+                      className="flex-1 sm:flex-none text-red-600 hover:bg-red-50 border-red-100 text-xs sm:text-sm"
                     >
-                      <X size={16} className="mr-1" /> Decline
+                      <X size={14} sm:size-16 className="mr-1" /> Decline
                     </Button>
                   </div>
                 </div>
@@ -237,7 +237,7 @@ export const LandlordDashboard = () => {
 
         {/* Loading State */}
         {loading ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6">
             {[1, 2].map(i => (
               <div key={i} className="bg-white rounded-2xl border border-gray-100 p-4 space-y-4 shadow-sm">
                 <Skeleton className="aspect-[4/3] w-full rounded-xl" />
@@ -267,24 +267,24 @@ export const LandlordDashboard = () => {
 
         ) : !showAll ? (
           /* ── PREVIEW: standard PropertyCards in responsive grid ── */
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6">
             {previewProperties.map(p => (
               <div key={p.id} className="relative">
                 <PropertyCard property={p} layout="grid" />
                 {/* Management Action Bar */}
                 <div className="mt-2 flex items-center justify-between px-1">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2 sm:gap-3">
                     <button 
                       onClick={() => navigate(`/landlord/properties/${p.id}/edit`)}
-                      className="text-blue-500 hover:text-blue-700 transition-colors flex items-center gap-1.5 text-xs font-bold"
+                      className="text-blue-500 hover:text-blue-700 transition-colors flex items-center gap-1 text-[10px] sm:text-xs font-bold"
                     >
-                      <Edit size={14} /> Edit
+                      <Edit size={12} sm:size-14 /> Edit
                     </button>
                     <button
                       onClick={() => handleDelete(p.id)}
-                      className="text-red-500 hover:text-red-700 transition-colors flex items-center gap-1.5 text-xs font-bold"
+                      className="text-red-500 hover:text-red-700 transition-colors flex items-center gap-1 text-[10px] sm:text-xs font-bold"
                     >
-                      <Trash2 size={14} /> Delete
+                      <Trash2 size={12} sm:size-14 /> Delete
                     </button>
                   </div>
                 </div>

@@ -5,6 +5,9 @@ export default {
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
+    screens: {
+      'xs': '400px',
+    },
     extend: {
       fontFamily: {
         sans: ['Plus Jakarta Sans', 'sans-serif'],
