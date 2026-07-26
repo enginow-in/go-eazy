@@ -108,26 +108,26 @@ const PropertyCardComponent = ({ property, layout = 'grid', compact = false, con
   if (compact) {
     return (
       <div 
-        className="group bg-white rounded-2xl border border-gray-100 w-60 flex-shrink-0 overflow-hidden cursor-pointer shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300"
+        className="group bg-white rounded-2xl border border-gray-100 w-48 sm:w-56 md:w-60 flex-shrink-0 overflow-hidden cursor-pointer shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300"
         onClick={() => navigate(`/property/${property.id}`)}
       >
         <div className="relative aspect-[4/3] overflow-hidden rounded-b-xl">
           <img src={mainImage} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-          <div className="absolute top-2 right-2 px-2 py-1 bg-white/90 backdrop-blur-sm rounded-lg text-[8px] font-black text-brand-600 uppercase tracking-wider">
+          <div className="absolute top-2 right-2 px-1.5 sm:px-2 py-0.5 sm:py-1 bg-white/90 backdrop-blur-sm rounded-lg text-[8px] sm:text-[8px] font-black text-brand-600 uppercase tracking-wider">
              {t(`property.types.${property.type}`) || property.type}
           </div>
           {badge && <div className="absolute bottom-2 left-2 z-20">{badge}</div>}
         </div>
-        <div className="px-3 py-2">
+        <div className="px-2.5 sm:px-3 py-1.5 sm:py-2">
           <h3 className={cn(
             "font-bold text-gray-900 line-clamp-1 mb-0.5",
-            condensed ? "text-[11px]" : "text-[13px]"
+            condensed ? "text-[10px] sm:text-[11px]" : "text-[11px] sm:text-[13px]"
           )}>{property.title}</h3>
-          <div className="flex items-center justify-between text-[10px] text-gray-500 font-bold">
-             <span className={cn("text-gray-900", condensed ? "text-[11px]" : "text-[13px]")}>₹{formatPrice(property.price)}</span>
+          <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-gray-500 font-bold">
+             <span className={cn("text-gray-900", condensed ? "text-[10px] sm:text-[11px]" : "text-[11px] sm:text-[13px]")}>₹{formatPrice(property.price)}</span>
              <div className="flex items-center gap-0.5 text-gray-900">
-               <Star size={9} className="text-orange-400" fill="currentColor" />
-               <span className={condensed ? "text-[9px]" : "text-[10px]"}>{rating}</span>
+               <Star size={8} sm:size-9 className="text-orange-400" fill="currentColor" />
+               <span className={condensed ? "text-[8px] sm:text-[9px]" : "text-[9px] sm:text-[10px]"}>{rating}</span>
              </div>
           </div>
         </div>

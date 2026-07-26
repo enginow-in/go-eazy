@@ -180,15 +180,15 @@ export const Search = () => {
       <div className="w-full px-2 sm:px-4">
         
         {/* Header Area */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 sm:mb-8 gap-4">
           <div className="flex-1 w-full">
-            <div className="flex items-center justify-between gap-4 w-full">
-              <div>
-                <h1 className="text-[14px] sm:text-2xl md:text-3xl font-light text-gray-800 flex items-center gap-2 italic font-display tracking-tight pr-2">
+            <div className="flex items-center justify-between gap-3 sm:gap-4 w-full">
+              <div className="min-w-0">
+                <h1 className="text-[13px] sm:text-xl md:text-2xl lg:text-3xl font-light text-gray-800 flex items-center gap-1.5 sm:gap-2 italic font-display tracking-tight pr-2">
                   <span className="text-brand-500 font-normal opacity-50">—</span> 
-                  <span>{t('search.quoteStart')} <strong className="font-extrabold text-gray-900">{t('search.quoteEnd')}</strong>"</span>
+                  <span className="truncate">{t('search.quoteStart')} <strong className="font-extrabold text-gray-900">{t('search.quoteEnd')}</strong>"</span>
                 </h1>
-                <p className="text-[10px] sm:text-base text-gray-500 mt-1 sm:mt-2 pl-4 sm:pl-8 font-medium">
+                <p className="text-[9px] sm:text-sm md:text-base text-gray-500 mt-1 sm:mt-2 pl-3 sm:pl-8 font-medium">
                   {t('search.resultsFound', { 
                     count: count, 
                     type: filters.type ? t(`property.types.${filters.type}`) : t('search.properties') 
@@ -197,35 +197,35 @@ export const Search = () => {
               </div>
 
               {/* Mobile Actions (View Toggles + Filter) */}
-              <div className="md:hidden flex items-center gap-3 relative z-30">
-                <div className="flex items-center gap-2 pr-2 border-r border-gray-200 mr-1">
+              <div className="md:hidden flex items-center gap-2 sm:gap-3 relative z-30 shrink-0">
+                <div className="flex items-center gap-1.5 sm:gap-2 pr-2 border-r border-gray-200 mr-1">
                   <button 
                     onClick={() => setViewMode('grid')} 
-                    className={`p-2 transition-all rounded-lg ${viewMode === 'grid' ? 'bg-brand-50 text-brand-600 ring-1 ring-brand-100' : 'text-gray-400'}`}
+                    className={`p-1.5 sm:p-2 transition-all rounded-lg ${viewMode === 'grid' ? 'bg-brand-50 text-brand-600 ring-1 ring-brand-100' : 'text-gray-400'}`}
                   >
-                    <Grid size={18} />
+                    <Grid size={16} sm:size-18 />
                   </button>
                   <button 
                     onClick={() => setViewMode('list')} 
-                    className={`p-2 transition-all rounded-lg ${viewMode === 'list' ? 'bg-brand-50 text-brand-600 ring-1 ring-brand-100' : 'text-gray-400'}`}
+                    className={`p-1.5 sm:p-2 transition-all rounded-lg ${viewMode === 'list' ? 'bg-brand-50 text-brand-600 ring-1 ring-brand-100' : 'text-gray-400'}`}
                   >
-                    <ListIcon size={18} className="rotate-90" />
+                    <ListIcon size={16} sm:size-18 className="rotate-90" />
                   </button>
                 </div>
 
                 <div className="relative">
                   <button 
                     onClick={() => setShowFilters(!showFilters)} 
-                    className={`flex items-center justify-center p-2.5 bg-white border rounded-xl transition-all shadow-sm ${showFilters ? 'border-brand-500 text-brand-600 ring-2 ring-brand-50' : 'border-gray-200 text-gray-700 hover:border-gray-300'}`}
+                    className={`flex items-center justify-center p-2 sm:p-2.5 bg-white border rounded-xl transition-all shadow-sm ${showFilters ? 'border-brand-500 text-brand-600 ring-2 ring-brand-50' : 'border-gray-200 text-gray-700 hover:border-gray-300'}`}
                     aria-label="Toggle Filters"
                   >
-                    <Filter size={20} />
+                    <Filter size={16} sm:size-20 />
                   </button>
                   
                   {showFilters && (
                     <>
                       <div className="fixed inset-0 bg-black/5 backdrop-blur-[1px] z-10" onClick={() => setShowFilters(false)}></div>
-                      <div className="absolute right-0 top-full mt-3 w-[calc(100vw-2rem)] xs:w-[340px] bg-white rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.15)] border border-gray-100 p-5 z-20 cursor-default animate-in fade-in zoom-in-95 duration-200">
+                      <div className="absolute right-0 top-full mt-3 w-[calc(100vw-1.5rem)] xs:w-[320px] sm:w-[340px] bg-white rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.15)] border border-gray-100 p-4 sm:p-5 z-20 cursor-default animate-in fade-in zoom-in-95 duration-200">
                         {filterContent}
                       </div>
                     </>
@@ -257,7 +257,7 @@ export const Search = () => {
                {showFilters && (
                  <>
                    <div className="fixed inset-0 z-10" onClick={() => setShowFilters(false)}></div>
-                   <div className="absolute right-0 top-full mt-3 w-[460px] bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-gray-100 p-6 z-20 cursor-default overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+                   <div className="absolute right-0 top-full mt-3 w-[400px] lg:w-[460px] bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-gray-100 p-5 lg:p-6 z-20 cursor-default overflow-hidden animate-in fade-in zoom-in-95 duration-200">
                      {filterContent}
                    </div>
                  </>
@@ -271,7 +271,7 @@ export const Search = () => {
 
         {/* Results Area */}
         {loading && listings.length === 0 ? (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-6 xl:gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-6 xl:gap-8">
             {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
               <div key={i} className="bg-white rounded-xl border border-gray-100/50 shadow-[0_8px_30px_rgb(0,0,0,0.04)] space-y-4 overflow-hidden">
                 <Skeleton className="aspect-[4/3] w-full rounded-b-2xl" />
@@ -293,12 +293,12 @@ export const Search = () => {
           <>
             <div className={cn(
                "grid gap-3 sm:gap-6 xl:gap-8",
-               viewMode === 'grid' ? "grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5" : "grid-cols-1"
+               viewMode === 'grid' ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5" : "grid-cols-1"
             )}>
               {listings.map(p => <PropertyCard key={p.id} property={p} layout={viewMode} />)}
             </div>
             {hasMore && (
-              <div className="mt-10 text-center">
+              <div className="mt-8 sm:mt-10 text-center">
                 <Button variant="secondary" onClick={() => fetchProperties(false)} loading={loading}>
                   Load More
                 </Button>
@@ -306,9 +306,9 @@ export const Search = () => {
             )}
           </>
         ) : (
-          <div className="text-center py-20 bg-white rounded-2xl border border-gray-100 shadow-sm">
-            <h3 className="text-xl font-bold text-gray-900 mb-2">No properties found</h3>
-            <p className="text-gray-500 max-w-sm mx-auto mb-6">
+          <div className="text-center py-16 sm:py-20 bg-white rounded-2xl border border-gray-100 shadow-sm">
+            <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-2">No properties found</h3>
+            <p className="text-sm sm:text-base text-gray-500 max-w-sm mx-auto mb-6">
               We couldn't find any properties matching your current filters. Try adjusting your search criteria.
             </p>
             <Button variant="secondary" onClick={() => dispatch(resetFilters())}>
