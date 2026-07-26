@@ -25,13 +25,11 @@ const PropertyCardComponent = ({ property, layout = 'grid', compact = false, con
     toggleFavorite(property.id)
   }
 
-  // Memoize values with deterministic calculation
-  const { rating, numBeds } = useMemo(() => {
+  const { rating } = useMemo(() => {
     return {
       rating: property.rating || '0.0',
-      numBeds: property.bedrooms || 0,
     }
-  }, [property.rating, property.bedrooms])
+  }, [property.rating])
 
   const formatPrice = (p) => {
     if (!p) return '0'
@@ -111,8 +109,17 @@ const PropertyCardComponent = ({ property, layout = 'grid', compact = false, con
         className="group bg-white rounded-2xl border border-gray-100 w-60 flex-shrink-0 overflow-hidden cursor-pointer shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300"
         onClick={() => navigate(`/property/${property.id}`)}
       >
-        <div className="relative aspect-[4/3] overflow-hidden rounded-b-xl">
-          <img src={mainImage} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+        <div className="relative aspect-[4/3] overflow-hidden rounded-b-xl bg-gray-50">
+          <img 
+            src={mainImage} 
+            className={cn(
+              "w-full h-full object-cover group-hover:scale-105 transition-transform duration-500",
+              imgLoaded ? "opacity-100" : "opacity-0"
+            )}
+            onLoad={() => setImgLoaded(true)}
+            loading="lazy" 
+          />
+          {!imgLoaded && <div className="skeleton absolute inset-0" />}
           <div className="absolute top-2 right-2 px-2 py-1 bg-white/90 backdrop-blur-sm rounded-lg text-[8px] font-black text-brand-600 uppercase tracking-wider">
              {t(`property.types.${property.type}`) || property.type}
           </div>
