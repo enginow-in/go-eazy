@@ -1,7 +1,29 @@
 name: Auto Label PR
 
+# `pull_request_target`, not `pull_request`.
+#
+# Almost every PR on this repo comes from a fork. For fork PRs the
+# `pull_request` event gives the workflow a read-only GITHUB_TOKEN no matter
+# what `permissions:` declares, and GitHub additionally holds the run in the
+# `action_required` state until a maintainer clicks "Approve and run". The
+# result was that this workflow never labelled a single fork PR.
+#
+# `pull_request_target` runs in the context of the base repository, so the
+# token is writable and no approval gate applies.
+#
+# ⚠️  SAFETY — READ BEFORE EDITING THIS FILE
+# `pull_request_target` is only safe here because this job never checks out or
+# executes any code from the pull request. It runs `actions/github-script`
+# against the GitHub API and reads PR metadata (title, body, author) as data.
+# Do NOT add `actions/checkout` of the PR head, and do NOT add any step that
+# runs code from the branch being proposed — either would hand a writable token
+# and repository secrets to whoever opened the PR.
+#
+# Note also that the workflow file executed is the one on the BASE branch, not
+# the version in the PR, so a contributor cannot alter this job by editing it.
+
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, edited, reopened]
 
 permissions:
@@ -118,7 +140,13 @@ jobs:
               });
               console.log(`PR #${prNumber}: added [${labelsToAdd.join(", ")}]`);
             } catch (e) {
-              console.log(`PR #${prNumber}: ERROR adding labels — ${e.message}`);
+              // Applying labels is the whole point of this job, so a failure
+              // here must turn the run red. Previously it was swallowed into a
+              // console.log, which meant the workflow reported success while
+              // labelling nothing — exactly how the fork-PR breakage went
+              // unnoticed. The comment/assignee steps below stay best-effort.
+              core.setFailed(`PR #${prNumber}: could not add labels — ${e.message}`);
+              return;
             }
 
             // ---- STEP 8: comments for duplicate / missing description ----
