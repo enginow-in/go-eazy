@@ -13,6 +13,27 @@ const PAGE_SIZE = 12
 // Profile fields joined from profiles table (bio excluded - may not exist in all envs)
 const PUBLIC_PROFILE_FIELDS = 'full_name, avatar_url'
 
+// Assets are stored on the row as public URLs, not as storage paths, so the
+// path has to be recovered from the URL before storage.remove() can take it.
+// Returns null for anything that isn't a public URL for this bucket, which
+// keeps hand-edited or externally hosted values from being acted on.
+const storagePathFromPublicUrl = (url, bucket) => {
+  if (typeof url !== 'string') return null
+  const marker = `/storage/v1/object/public/${bucket}/`
+  const at = url.indexOf(marker)
+  if (at === -1) return null
+  const path = url.slice(at + marker.length).split('?')[0]
+  return path ? decodeURIComponent(path) : null
+}
+
+const removeStorageObjects = async (bucket, urls) => {
+  const paths = (urls || []).map(u => storagePathFromPublicUrl(u, bucket)).filter(Boolean)
+  if (!paths.length) return
+  const { error } = await supabase.storage.from(bucket).remove(paths)
+  // Best effort by design — see deleteService for why this must not throw.
+  if (error) console.error(`Failed to remove objects from ${bucket}:`, error.message)
+}
+
 export const useServices = () => {
   const dispatch = useDispatch()
   const {
@@ -253,6 +274,17 @@ export const useServices = () => {
 
   // ── Delete Service Listing ──────────────────────────────────────────
   const deleteService = async (id) => {
+    if (!user) throw new Error('Not authenticated')
+
+    // Read the asset URLs first. Once the row is gone there is nothing left
+    // pointing at the objects it uploaded, and they are unreachable forever.
+    const { data: existing } = await supabase
+      .from('service_providers')
+      .select('images, documents')
+      .eq('id', id)
+      .eq('provider_id', user.id)
+      .maybeSingle()
+
     const { error } = await supabase
       .from('service_providers')
       .delete()
@@ -260,6 +292,13 @@ export const useServices = () => {
       .eq('provider_id', user.id)
 
     if (error) throw error
+
+    // Row first, storage second — deliberately. The other order would destroy a
+    // live listing's images whenever the row delete failed. This way the worst
+    // case is the orphaning that already happens today, and because the row is
+    // already gone these must not surface as a failed delete.
+    await removeStorageObjects('service-images', existing?.images)
+    await removeStorageObjects('service-documents', existing?.documents)
   }
 
   // ── Get own provider listings ───────────────────────────────────────
