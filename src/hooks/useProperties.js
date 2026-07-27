@@ -220,7 +220,10 @@ export const useProperties = () => {
       const { data: { publicUrl } } = supabase.storage.from('property-images').getPublicUrl(path)
       imageUrls.push(publicUrl)
     }
-    const { data, error } = await supabase.from('properties').insert({ ...propertyData, landlord_id: user.id, images: imageUrls, views: 0 }).select().maybeSingle()
+    // `views` is deliberately not sent. The column defaults to 0, and the
+    // client no longer holds the INSERT privilege on it — it may only move
+    // through increment_views(), so that it stays a trustworthy ranking signal.
+    const { data, error } = await supabase.from('properties').insert({ ...propertyData, landlord_id: user.id, images: imageUrls }).select().maybeSingle()
     if (error) throw error
     return data
   }
