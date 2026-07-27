@@ -366,6 +366,20 @@ export const PropertyDetail = () => {
           <ArrowLeft size={16} /> {t('property.labels.back')}
         </button>
 
+        {/* An archived listing is only reachable by its landlord and by users
+            who already paid to unlock it. Say so plainly instead of showing a
+            live-looking page for something that is off the market. */}
+        {p.deleted_at && (
+          <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4">
+            <p className="font-bold text-amber-900 text-sm">This listing has been removed by the landlord.</p>
+            <p className="text-[13px] text-amber-800 mt-1 leading-relaxed">
+              {hasUnlocked
+                ? 'You paid to unlock it, so the contact details below stay available to you. It is no longer shown in search.'
+                : 'It is no longer available on the marketplace.'}
+            </p>
+          </div>
+        )}
+
         {/* MOBILE SLIDER - Top of page */}
         <div className="block lg:hidden w-full mb-6">
           {renderSlider('mobile')}

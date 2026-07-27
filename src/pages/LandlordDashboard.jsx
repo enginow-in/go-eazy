@@ -43,15 +43,20 @@ export const LandlordDashboard = () => {
   }
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this listing?')) return
-    const toastId = toast.loading('Deleting property...')
+    if (!window.confirm('Are you sure you want to remove this listing?')) return
+    const toastId = toast.loading('Removing property...')
     try {
-      await deleteProperty(id)
+      const { archived, unlockCount } = await deleteProperty(id)
       setProperties(prev => prev.filter(p => p.id !== id))
-      toast.success('Property deleted permanently', { id: toastId })
+      toast.success(
+        archived
+          ? `Listing removed. ${unlockCount} tenant${unlockCount === 1 ? '' : 's'} already paid to unlock it, so their contact details stay available to them.`
+          : 'Property deleted permanently',
+        { id: toastId, duration: archived ? 7000 : 4000 }
+      )
     } catch (err) {
       console.error('Delete failed:', err)
-      toast.error(err.message || 'Failed to delete property', { id: toastId })
+      toast.error(err.message || 'Failed to remove property', { id: toastId })
     }
   }
 

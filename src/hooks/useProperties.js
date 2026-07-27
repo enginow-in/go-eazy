@@ -13,8 +13,8 @@ import {
 const PAGE_SIZE = 12
 
 const PUBLIC_PROPERTY_FIELDS = `
-  id, landlord_id, type, title, description, price, city, area, pincode, 
-  amenities, images, availability, views, created_at
+  id, landlord_id, type, title, description, price, city, area, pincode,
+  amenities, images, availability, views, created_at, deleted_at
 `
 
 const PUBLIC_PROFILE_FIELDS = 'full_name, avatar_url, bio'
@@ -35,6 +35,7 @@ export const useProperties = () => {
       let query = supabase
         .from('properties')
         .select(`${PUBLIC_PROPERTY_FIELDS}, profiles!properties_landlord_id_fkey(${PUBLIC_PROFILE_FIELDS})`, { count: 'exact' })
+        .is('deleted_at', null)
         .eq('availability', true)
 
       if (filters.type) query = query.eq('type', filters.type)
@@ -83,6 +84,7 @@ export const useProperties = () => {
       const { data, error } = await supabase
         .from('properties')
         .select(`${PUBLIC_PROPERTY_FIELDS}, profiles!properties_landlord_id_fkey(${PUBLIC_PROFILE_FIELDS})`)
+        .is('deleted_at', null)
         .eq('availability', true)
         .order('views', { ascending: false })
         .limit(8)
@@ -99,6 +101,7 @@ export const useProperties = () => {
         .from('properties')
         .select(`${PUBLIC_PROPERTY_FIELDS}`)
         .eq('type', type)
+        .is('deleted_at', null)
         .eq('availability', true)
         .order('views', { ascending: false })
         .limit(10)
@@ -242,11 +245,48 @@ export const useProperties = () => {
     return data
   }
 
+  // Removing a listing must never destroy access somebody paid ₹9 for. If any
+  // unlock exists we archive instead of deleting: the listing leaves the
+  // marketplace, but the row (and every entitlement pointing at it) survives.
+  // The database enforces this too — a hard delete of a paid listing is
+  // rejected by RLS, a FK and a trigger — this is the friendly path to it.
   const deleteProperty = async (id) => {
+    const { count: unlockCount } = await supabase
+      .from('unlocked_properties')
+      .select('id', { count: 'exact', head: true })
+      .eq('property_id', id)
+
+    if (unlockCount > 0) {
+      const { data, error } = await supabase
+        .from('properties')
+        .update({ deleted_at: new Date().toISOString(), availability: false })
+        .eq('id', id)
+        .eq('landlord_id', user.id)
+        .select('id')
+        .maybeSingle()
+      if (error) throw error
+      return { removed: !!data, archived: true, unlockCount }
+    }
+
     const { count, error } = await supabase.from('properties').delete({ count: 'exact' }).eq('id', id).eq('landlord_id', user.id)
     if (error) throw error
-    return count > 0
+    return { removed: count > 0, archived: false, unlockCount: 0 }
   }
+
+  // Receipts for the signed-in user. Reads the ledger directly — RLS restricts
+  // it to `auth.uid() = user_id` and no client can write to it.
+  const fetchMyPayments = useCallback(async () => {
+    if (!user) return []
+    const { data, error } = await supabase
+      .from('payments')
+      .select('id, purpose, property_id, property_title, amount_paise, currency, status, razorpay_payment_id, created_at')
+      .order('created_at', { ascending: false })
+    if (error) {
+      console.error('fetchMyPayments error:', error)
+      return []
+    }
+    return data || []
+  }, [user])
 
   const fetchFavorites = useCallback(async () => {
     if (!user) return
@@ -335,6 +375,7 @@ export const useProperties = () => {
     resetFilters: useCallback(() => dispatch(resetFilters()), [dispatch]),
     getRecommendedProperties,
     fetchGatedData,
+    fetchMyPayments,
     reviews, reviewsLoading,
     fetchReviews, submitReview, deleteReview
   }

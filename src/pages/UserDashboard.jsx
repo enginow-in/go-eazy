@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Heart, Clock, User as UserIcon, ChevronLeft, Bell, Calendar, MapPin } from 'lucide-react'
+import { Heart, Clock, User as UserIcon, ChevronLeft, Bell, Calendar, MapPin, Receipt } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useProperties } from '../hooks/useProperties'
 import { PropertyCard } from '../components/property/PropertyCard'
@@ -10,7 +10,7 @@ import { Skeleton } from '../components/ui/Skeleton'
 
 export const UserDashboard = () => {
   const { user, profile } = useAuth()
-  const { favorites, recentlyViewed } = useProperties()
+  const { favorites, recentlyViewed, fetchMyPayments } = useProperties()
   const [favProps, setFavProps] = useState([])
   const [recentProps, setRecentProps] = useState([])
   const [loading, setLoading] = useState(true)
@@ -19,6 +19,7 @@ export const UserDashboard = () => {
   const [showNotifications, setShowNotifications] = useState(false)
   const [myVisits, setMyVisits] = useState([])
   const [loadingData, setLoadingData] = useState(true)
+  const [payments, setPayments] = useState([])
 
   useEffect(() => {
     if (user) {
@@ -31,13 +32,15 @@ export const UserDashboard = () => {
     if (!user) return
     try {
       setLoadingData(true)
-      const [notifRes, visitRes] = await Promise.all([
+      const [notifRes, visitRes, paymentRows] = await Promise.all([
         supabase.from('notifications').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
-        supabase.from('site_visits').select('*, property:properties(title, city)').eq('user_id', user.id).order('created_at', { ascending: false })
+        supabase.from('site_visits').select('*, property:properties(title, city)').eq('user_id', user.id).order('created_at', { ascending: false }),
+        fetchMyPayments()
       ])
-      
+
       if (!notifRes.error) setNotifications(notifRes.data || [])
       if (!visitRes.error) setMyVisits(visitRes.data || [])
+      setPayments(paymentRows)
     } catch (err) {
       console.error(err)
     } finally {
@@ -242,6 +245,57 @@ export const UserDashboard = () => {
               {recentProps.map(p => (
                 <div key={p.id} className="flex-shrink-0">
                   <PropertyCard property={p} compact />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Payments & Receipts */}
+        <div className="mb-12">
+          <div className="flex items-center gap-3 mb-6">
+            <Receipt size={24} className="text-[#CA3433]" />
+            <div>
+              <h2 className="text-xl font-black text-gray-900 font-display leading-none">Payments & Receipts</h2>
+              <p className="text-[10px] text-gray-400 mt-1 font-medium bg-gray-50 px-2 py-0.5 rounded-md inline-block">
+                Every payment you make on GoEazy is recorded here
+              </p>
+            </div>
+          </div>
+
+          {loadingData ? (
+            <LoadingRow />
+          ) : payments.length === 0 ? (
+            <div className="bg-white p-10 rounded-3xl border border-gray-100 text-center shadow-sm">
+              <Receipt size={32} className="mx-auto text-gray-300 mb-3" />
+              <p className="text-gray-500 font-medium font-display">No payments yet.</p>
+            </div>
+          ) : (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-50 overflow-hidden">
+              {payments.map(pay => (
+                <div key={pay.id} className="flex items-center justify-between gap-4 p-4">
+                  <div className="min-w-0">
+                    <p className="font-bold text-gray-900 text-[15px] line-clamp-1">
+                      {pay.purpose === 'property_listing' ? 'Listing placement' : 'Contact unlock'}
+                      {pay.property_title ? ` — ${pay.property_title}` : ''}
+                    </p>
+                    <p className="text-[11px] text-gray-400 mt-1 font-mono break-all">{pay.razorpay_payment_id}</p>
+                    <p className="text-[11px] text-gray-400 mt-0.5 font-medium">
+                      {new Date(pay.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="font-black text-gray-900">₹{(pay.amount_paise / 100).toLocaleString('en-IN')}</p>
+                    <span className={`text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-widest border inline-block mt-1 ${
+                      pay.status === 'fulfilled'
+                        ? 'bg-green-50 text-green-700 border-green-200'
+                        : pay.status === 'refunded'
+                          ? 'bg-gray-50 text-gray-600 border-gray-200'
+                          : 'bg-amber-50 text-amber-700 border-amber-200'
+                    }`}>
+                      {pay.status === 'fulfillment_failed' ? 'Action needed' : pay.status}
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>

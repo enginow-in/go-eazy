@@ -118,7 +118,67 @@ serve(async (req: Request) => {
       })
     }
 
-    // 4. All checks pass — create the property using the same admin client
+    // 4. RECORD THE MONEY BEFORE CREATING ANYTHING.
+    // The old flow went straight to the insert below. When that insert failed
+    // (bad column, RLS, constraint, transient outage) the landlord had already
+    // paid ₹199 and got back a 500 with nothing written anywhere — the payment
+    // was unrecoverable because we never stored the Razorpay payment ID.
+    const { data: ledgerRow, error: ledgerError } = await supabaseAdmin
+      .from('payments')
+      .insert({
+        user_id: user.id,
+        user_email: user.email,
+        purpose: 'property_listing',
+        property_title: property_data?.title ?? null,
+        razorpay_order_id,
+        razorpay_payment_id,
+        amount_paise: 19900,
+        currency: 'INR',
+        status: 'captured',
+        source: 'client',
+      })
+      .select('id, status, property_id')
+      .single()
+
+    const alreadyRecorded = ledgerError?.code === '23505'
+
+    if (ledgerError && !alreadyRecorded) {
+      console.error('Ledger write failed:', ledgerError)
+      return new Response(JSON.stringify({
+        error: 'Could not record payment. Do not retry — contact support with your payment ID.',
+        razorpay_payment_id,
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500,
+      })
+    }
+
+    let ledger = ledgerRow
+    if (alreadyRecorded) {
+      const { data: existing } = await supabaseAdmin
+        .from('payments')
+        .select('id, status, property_id')
+        .eq('razorpay_payment_id', razorpay_payment_id)
+        .maybeSingle()
+      ledger = existing ?? null
+
+      // This payment already produced a listing. Return it instead of charging
+      // the landlord's payment a second time or creating a duplicate.
+      if (ledger?.status === 'fulfilled' && ledger?.property_id) {
+        const { data: existingProperty } = await supabaseAdmin
+          .from('properties')
+          .select()
+          .eq('id', ledger.property_id)
+          .maybeSingle()
+
+        return new Response(JSON.stringify({ success: true, property: existingProperty, already_fulfilled: true }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200,
+        })
+      }
+      // Otherwise the earlier attempt failed part-way — fall through and retry
+      // the listing creation against the payment that is already on file.
+    }
+
+    // 5. All checks pass — create the property using the same admin client
     const { data: property, error: insertError } = await supabaseAdmin
       .from('properties')
       .insert({
@@ -130,10 +190,27 @@ serve(async (req: Request) => {
 
     if (insertError) {
       console.error('Failed to insert property:', insertError)
-      return new Response(JSON.stringify({ error: 'Failed to create listing: ' + insertError.message }), {
+      await supabaseAdmin
+        .from('payments')
+        .update({ status: 'fulfillment_failed', failure_reason: insertError.message })
+        .eq('razorpay_payment_id', razorpay_payment_id)
+
+      return new Response(JSON.stringify({
+        error: 'Your payment was received but the listing could not be created. It is recorded against your account — retrying will not charge you again.',
+        razorpay_payment_id,
+      }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500,
       })
     }
+
+    await supabaseAdmin
+      .from('payments')
+      .update({
+        status: 'fulfilled',
+        property_id: property.id,
+        fulfilled_at: new Date().toISOString(),
+      })
+      .eq('razorpay_payment_id', razorpay_payment_id)
 
     return new Response(JSON.stringify({ success: true, property }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200,
