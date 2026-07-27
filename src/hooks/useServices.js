@@ -280,7 +280,11 @@ export const useServices = () => {
     // We assume the caller checks if they are admin
     const { data, error } = await supabase
       .from('service_providers')
-      .select('*, profiles!service_providers_provider_id_fkey(full_name, email)')
+      // The provider's account email is no longer selectable through the join.
+      // `*` already carries `contact_email` — the business email the provider
+      // supplied for this listing — which is what the review panel should be
+      // showing anyway.
+      .select('*, profiles!service_providers_provider_id_fkey(full_name)')
       .order('created_at', { ascending: false })
       
     if (error) throw error

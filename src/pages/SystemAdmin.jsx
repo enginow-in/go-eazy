@@ -34,7 +34,7 @@ export const SystemAdmin = () => {
   const loadStats = async () => {
     try {
       const [uRes, pRes, sRes] = await Promise.all([
-        supabase.from('profiles').select('*', { count: 'exact', head: true }),
+        supabase.from('profiles').select('id', { count: 'exact', head: true }),
         supabase.from('properties').select('*', { count: 'exact', head: true }),
         supabase.from('service_providers').select('*', { count: 'exact', head: true })
       ])
@@ -301,7 +301,7 @@ export const SystemAdmin = () => {
 
                         <div className="flex flex-col md:flex-row flex-wrap gap-x-8 gap-y-2 text-sm text-gray-600 md:mt-6 mb-2">
                            <p className="flex flex-col shrink-0"><span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Owner</span> <strong className="text-gray-900">{p.profiles?.full_name}</strong></p>
-                           <p className="flex flex-col min-w-0"><span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Email</span> <strong className="text-gray-900 truncate">{p.profiles?.email}</strong></p>
+                           <p className="flex flex-col min-w-0"><span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Email</span> <strong className="text-gray-900 truncate">{p.contact_email || '—'}</strong></p>
                            <p className="flex flex-col shrink-0"><span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Category</span> <strong className="text-gray-900 capitalize">{p.category}</strong></p>
                         </div>
                       </div>
