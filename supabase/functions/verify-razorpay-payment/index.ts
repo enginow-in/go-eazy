@@ -206,20 +206,91 @@ serve(async (req: Request) => {
       { auth: { persistSession: false } }
     )
 
-    const { error: dbError } = await supabaseAdmin
-      .from('unlocked_properties')
-      .upsert(
-        { user_id: user.id, property_id },
-        { onConflict: 'user_id, property_id' }
-      )
+    // 5a. RECORD THE MONEY FIRST.
+    // Previously this function jumped straight to granting the unlock, so a
+    // failure on the next statement meant ₹9 was captured by Razorpay with no
+    // trace of it anywhere in our database. Writing the ledger row first means
+    // that from this point on the payment is recoverable no matter what breaks.
+    const { data: property } = await supabaseAdmin
+      .from('properties')
+      .select('title')
+      .eq('id', property_id)
+      .maybeSingle()
 
-    if (dbError) {
-      console.error('Database error:', dbError)
-      return new Response(JSON.stringify({ error: 'Failed to record unlock' }), {
+    const { data: ledgerRow, error: ledgerError } = await supabaseAdmin
+      .from('payments')
+      .insert({
+        user_id: user.id,
+        user_email: user.email,
+        purpose: 'property_unlock',
+        property_id,
+        property_title: property?.title ?? null,
+        razorpay_order_id,
+        razorpay_payment_id,
+        amount_paise: 900,
+        currency: 'INR',
+        status: 'captured',
+        source: 'client',
+      })
+      .select('id')
+      .single()
+
+    // 23505 = unique_violation on razorpay_payment_id. The webhook already
+    // recorded this payment, or the client retried. Either way the money is on
+    // file, so fall through to the grant and let the upsert be idempotent.
+    const alreadyRecorded = ledgerError?.code === '23505'
+
+    if (ledgerError && !alreadyRecorded) {
+      console.error('Ledger write failed:', ledgerError)
+      return new Response(JSON.stringify({
+        error: 'Could not record payment. Do not retry — contact support with your payment ID.',
+        razorpay_payment_id,
+      }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 500,
       })
     }
+
+    let paymentId = ledgerRow?.id ?? null
+    if (alreadyRecorded) {
+      const { data: existing } = await supabaseAdmin
+        .from('payments')
+        .select('id')
+        .eq('razorpay_payment_id', razorpay_payment_id)
+        .maybeSingle()
+      paymentId = existing?.id ?? null
+    }
+
+    // 5b. Now grant the entitlement, tagged with the ledger row that paid for it.
+    const { error: dbError } = await supabaseAdmin
+      .from('unlocked_properties')
+      .upsert(
+        { user_id: user.id, property_id, payment_id: paymentId },
+        { onConflict: 'user_id, property_id' }
+      )
+
+    if (dbError) {
+      // The money is already recorded. Mark the ledger row so an operator can
+      // retry the grant or issue a refund, and hand the user a reference.
+      console.error('Database error:', dbError)
+      await supabaseAdmin
+        .from('payments')
+        .update({ status: 'fulfillment_failed', failure_reason: dbError.message })
+        .eq('razorpay_payment_id', razorpay_payment_id)
+
+      return new Response(JSON.stringify({
+        error: 'Your payment was received but the unlock could not be applied. Our team can see this and will resolve it.',
+        razorpay_payment_id,
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500,
+      })
+    }
+
+    await supabaseAdmin
+      .from('payments')
+      .update({ status: 'fulfilled', fulfilled_at: new Date().toISOString() })
+      .eq('razorpay_payment_id', razorpay_payment_id)
 
     return new Response(JSON.stringify({ success: true, message: 'Payment verified and property unlocked!' }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

@@ -117,23 +117,97 @@ serve(async (req) => {
       }
     }
 
-    // 7. All checks passed — record the unlock in database
+    // 7. All checks passed — record the money, then grant the unlock
     const supabaseAdmin = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
       { auth: { persistSession: false } }
     )
 
+    // The webhook is the safety net for the case the client never came back
+    // (network dropped after the UPI debit). It has to record the payment for
+    // exactly the same reason the client path does — otherwise a payment that
+    // only ever arrives here leaves no financial trace at all.
+    const razorpayPaymentId = paymentEntity?.id ?? null
+    const razorpayOrderId   = orderEntity?.id ?? paymentEntity?.order_id ?? null
+    const amountPaise       = paymentEntity?.amount ?? orderEntity?.amount ?? null
+
+    let paymentRowId: string | null = null
+
+    if (razorpayPaymentId && razorpayOrderId && amountPaise) {
+      const { data: property } = await supabaseAdmin
+        .from('properties')
+        .select('title')
+        .eq('id', propertyId)
+        .maybeSingle()
+
+      const { data: ledgerRow, error: ledgerError } = await supabaseAdmin
+        .from('payments')
+        .insert({
+          user_id: userId,
+          purpose: 'property_unlock',
+          property_id: propertyId,
+          property_title: property?.title ?? null,
+          razorpay_order_id: razorpayOrderId,
+          razorpay_payment_id: razorpayPaymentId,
+          amount_paise: amountPaise,
+          currency: paymentEntity?.currency ?? 'INR',
+          status: 'captured',
+          source: 'webhook',
+        })
+        .select('id')
+        .single()
+
+      if (ledgerError && ledgerError.code !== '23505') {
+        // Not a duplicate — something is genuinely wrong. Return non-200 so
+        // Razorpay retries rather than dropping a payment on the floor.
+        console.error('Webhook: ledger write failed:', ledgerError)
+        return new Response('Database Error', { status: 500 })
+      }
+
+      if (ledgerError?.code === '23505') {
+        // The client callback already recorded this payment. Reuse its row.
+        const { data: existing } = await supabaseAdmin
+          .from('payments')
+          .select('id')
+          .eq('razorpay_payment_id', razorpayPaymentId)
+          .maybeSingle()
+        paymentRowId = existing?.id ?? null
+      } else {
+        paymentRowId = ledgerRow?.id ?? null
+      }
+    } else {
+      console.warn('Webhook: payment identifiers missing from payload, unlock will be untraceable')
+    }
+
     const { error } = await supabaseAdmin
       .from('unlocked_properties')
       .upsert(
-        { user_id: userId, property_id: propertyId, created_at: new Date().toISOString() },
+        {
+          user_id: userId,
+          property_id: propertyId,
+          payment_id: paymentRowId,
+          created_at: new Date().toISOString(),
+        },
         { onConflict: 'user_id, property_id' }
       )
 
     if (error) {
       console.error('Webhook: DB upsert failed:', error)
+      if (razorpayPaymentId) {
+        await supabaseAdmin
+          .from('payments')
+          .update({ status: 'fulfillment_failed', failure_reason: error.message })
+          .eq('razorpay_payment_id', razorpayPaymentId)
+      }
       return new Response('Database Error', { status: 500 })
+    }
+
+    if (razorpayPaymentId) {
+      await supabaseAdmin
+        .from('payments')
+        .update({ status: 'fulfilled', fulfilled_at: new Date().toISOString() })
+        .eq('razorpay_payment_id', razorpayPaymentId)
     }
 
     console.log(`Webhook: Successfully unlocked property ${propertyId} for user ${userId}`)
