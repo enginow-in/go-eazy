@@ -4,14 +4,13 @@ import { ChevronLeft, Heart } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useProperties } from '../hooks/useProperties'
 import { PropertyCard } from '../components/property/PropertyCard'
-import { supabase } from '../lib/supabase'
 import { MOCK_PROPERTIES } from '../utils/constants'
 import { Skeleton } from '../components/ui/Skeleton'
 
 export const SavedProperties = () => {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { favorites } = useProperties()
+  const { favorites, fetchFavoriteProperties } = useProperties()
   const [favProps, setFavProps] = useState([])
   const [loading, setLoading] = useState(true)
 
@@ -31,17 +30,7 @@ export const SavedProperties = () => {
 
     try {
       if (favorites.length > 0) {
-        const { data, error } = await supabase
-          .from('properties')
-          .select('*')
-          .in('id', favorites)
-        
-        if (error) throw error
-        if (data) {
-          // preserve order based on favorites array
-          const ordered = favorites.map(id => data.find(p => p.id === id)).filter(Boolean)
-          setFavProps(ordered)
-        }
+        setFavProps(await fetchFavoriteProperties())
       } else {
         setFavProps([])
       }

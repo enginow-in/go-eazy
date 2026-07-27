@@ -272,6 +272,33 @@ export const useProperties = () => {
     }
   }
 
+  // Fetch the full property rows for the user's favourites.
+  //
+  // The dashboards previously did `.in('id', favorites)`, passing every
+  // favourited id through the query string. `favorites` has no upper bound —
+  // `toggleFavorite` just keeps appending — so the URL grows without limit and
+  // eventually exceeds what PostgREST accepts, at which point the request fails
+  // and the catch blocks render MOCK_PROPERTIES to the user as if they were
+  // their saved listings.
+  //
+  // Reading through the `favorites` table instead keeps the id list on the
+  // server, so the request is a fixed size regardless of how many a user has
+  // saved, and it returns them newest-first rather than in the arbitrary order
+  // `fetchFavorites` happened to receive them in.
+  const fetchFavoriteProperties = useCallback(async (limit = 60) => {
+    if (!user) return []
+    const { data, error } = await supabase
+      .from('favorites')
+      .select(`property_id, created_at, property:properties(${PUBLIC_PROPERTY_FIELDS})`)
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(limit)
+
+    if (error) throw error
+    // `property` is null when the listing has since been deleted.
+    return (data || []).map(f => f.property).filter(Boolean)
+  }, [user])
+
   const fetchRecentlyViewed = useCallback(async () => {
     if (!user) return
     try {
@@ -330,7 +357,7 @@ export const useProperties = () => {
     loading, hasMore, page, totalCount,
     fetchProperties, fetchFeatured, fetchByType, fetchPropertyById,
     createProperty, updateProperty, deleteProperty,
-    fetchFavorites, toggleFavorite, fetchRecentlyViewed, getLandlordProperties,
+    fetchFavorites, fetchFavoriteProperties, toggleFavorite, fetchRecentlyViewed, getLandlordProperties,
     updateFilters: useCallback((f) => dispatch(setFilters(f)), [dispatch]),
     resetFilters: useCallback(() => dispatch(resetFilters()), [dispatch]),
     getRecommendedProperties,

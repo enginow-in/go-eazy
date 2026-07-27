@@ -10,7 +10,7 @@ import { Skeleton } from '../components/ui/Skeleton'
 
 export const UserDashboard = () => {
   const { user, profile } = useAuth()
-  const { favorites, recentlyViewed } = useProperties()
+  const { favorites, recentlyViewed, fetchFavoriteProperties } = useProperties()
   const [favProps, setFavProps] = useState([])
   const [recentProps, setRecentProps] = useState([])
   const [loading, setLoading] = useState(true)
@@ -67,12 +67,7 @@ export const UserDashboard = () => {
     try {
       // Fetch details for favorited ids
       if (favorites.length > 0) {
-        const { data } = await supabase.from('properties').select('*').in('id', favorites)
-        if (data) {
-           // preserve order based on favorites array
-           const ordered = favorites.map(id => data.find(p => p.id === id)).filter(Boolean)
-           setFavProps(ordered)
-        }
+        setFavProps(await fetchFavoriteProperties())
       } else {
         setFavProps([])
       }
