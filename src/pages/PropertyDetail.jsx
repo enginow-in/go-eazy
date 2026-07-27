@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { 
   MapPin, Heart, Share2, Phone, Mail, ArrowLeft, 
   CheckCircle2, ChevronDown, ChevronUp, Lock, EyeOff, X, 
-  Star, Trash2, Sparkles, Calendar 
+  Star, Trash2, Sparkles, Calendar, MessageSquare, Layers 
 } from 'lucide-react'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { Autoplay, Pagination, Navigation } from 'swiper/modules'
@@ -13,6 +13,9 @@ import 'swiper/css/navigation'
 import { useSelector, useDispatch } from 'react-redux'
 import { openAuthModal } from '../store/authSlice'
 import { useProperties } from '../hooks/useProperties'
+import { useMessages } from '../hooks/useMessages'
+import { useNotifications } from '../hooks/useNotifications'
+import { useCompare } from '../hooks/useCompare'
 import { TypeBadge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { formatPrice, AMENITY_ICONS } from '../utils/helpers'
@@ -21,6 +24,15 @@ import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '../components/ui/Skeleton'
 import { LocationViewer } from '../components/map/LocationViewer'
+import { VirtualTourViewer } from '../components/property/VirtualTourViewer'
+import { ARRoomPreviewModal } from '../components/property/ARRoomPreviewModal'
+import { PropertyTimeLapse } from '../components/property/PropertyTimeLapse'
+import { StudentTestimonialsVideo } from '../components/property/StudentTestimonialsVideo'
+import { LandlordWalkthroughModal } from '../components/property/LandlordWalkthroughModal'
+import { VirtualOpenHouse } from '../components/property/VirtualOpenHouse'
+import { WhatsAppButton } from '../components/ui/WhatsAppButton'
+import { SplitPayModal } from '../components/common/SplitPayModal'
+import { Box, Compass, Video, Calculator } from 'lucide-react'
 
 const StarRating = ({ value, onChange, readonly = false }) => (
   <div className="flex gap-1">
@@ -47,12 +59,16 @@ export const PropertyDetail = () => {
   const dispatch = useDispatch()
   const { t } = useTranslation()
   const { user } = useSelector(s => s.auth)
+  const { toggleCompare, isCompared } = useCompare()
   
   const { 
     currentProperty, fetchPropertyById, fetchGatedData, 
     favorites, toggleFavorite, loading,
     reviews, fetchReviews, submitReview, deleteReview
   } = useProperties()
+
+  const { getOrCreateConversation } = useMessages()
+  const { sendNotification } = useNotifications()
 
   const [showScrollToTop, setShowScrollToTop] = useState(false)
   const [gatedData, setGatedData] = useState(null)
@@ -70,6 +86,10 @@ export const PropertyDetail = () => {
   const [unlocking, setUnlocking] = useState(false)
   const [isGalleryOpen, setIsGalleryOpen] = useState(false)
   const [initialSlideIndex, setInitialSlideIndex] = useState(0)
+  
+  const [isArModalOpen, setIsArModalOpen] = useState(false)
+  const [isWalkthroughOpen, setIsWalkthroughOpen] = useState(false)
+  const [isSplitPayOpen, setIsSplitPayOpen] = useState(false)
   
   // State for gallery navigation elements
   const [galleryPrevEl, setGalleryPrevEl] = useState(null)
@@ -105,6 +125,15 @@ export const PropertyDetail = () => {
       setHasUnlocked(true)
       const gated = await fetchGatedData(id)
       setGatedData(gated)
+    }
+  }
+
+  const handleInitiateChat = async () => {
+    try {
+      const conv = await getOrCreateConversation(id, currentProperty.landlord_id)
+      navigate(`/messages?id=${conv.id}`)
+    } catch (e) {
+      toast.error('Failed to initiate chat')
     }
   }
 
@@ -192,6 +221,18 @@ export const PropertyDetail = () => {
       })
       if (error) throw error
       toast.success('Visit Request Sent! Track it in your dashboard.')
+
+      // Trigger notification for Landlord & Tenant
+      sendNotification({
+        recipientId: p.landlord_id || 'landlord-demo',
+        recipientRole: 'landlord',
+        type: 'property_inquiry',
+        title: 'New Site Visit Booking',
+        message: `Visit requested for ${p.title} on ${visitDate}.`,
+        actionUrl: '/landlord',
+        metadata: { propertyId: p.id, visitDate }
+      })
+
       setVisitDate('')
     } catch (err) {
       console.error(err)
@@ -348,7 +389,15 @@ export const PropertyDetail = () => {
         <img src="/swipe-right.svg" alt="Next" className="w-12 h-12 drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)]" />
       </button>
       
-      <div className="absolute top-4 right-4 flex gap-2 z-10">
+      <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
+        <button 
+          onClick={() => toggleCompare(p.id)}
+          className={`h-10 px-3 rounded-full flex items-center gap-1.5 text-xs font-bold transition-all shadow-sm cursor-pointer ${isCompared(p.id) ? 'bg-[#CA3433] text-white' : 'bg-white/90 backdrop-blur-sm text-gray-900 hover:bg-white'}`}
+          title={isCompared(p.id) ? 'Remove from Compare' : 'Add to Compare'}
+        >
+          <Layers size={16} />
+          <span>{isCompared(p.id) ? 'Compared' : '+ Compare'}</span>
+        </button>
         <button className="bg-white/90 backdrop-blur-sm border-0 rounded-full w-10 h-10 p-0 flex items-center justify-center hover:bg-white text-gray-900 transition-colors shadow-sm cursor-pointer" onClick={handleShare}>
           <Share2 size={18} />
         </button>
@@ -406,6 +455,52 @@ export const PropertyDetail = () => {
               <p className="text-gray-500 text-sm">
                 {(hasUnlocked || p.landlord_id === user?.id) ? (gatedData?.exact_location || `${p.area}, ${p.city}`) : `${p.area}, ${p.city} • ${p.pincode}`}
               </p>
+
+              {/* Virtual Experience Toolbar */}
+              <div className="mt-5 pt-4 border-t border-gray-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => {
+                    const el = document.getElementById('virtual-tour-section')
+                    el?.scrollIntoView({ behavior: 'smooth' })
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  <Compass size={14} className="text-red-400" />
+                  <span>360° Tour</span>
+                </button>
+
+                <button
+                  onClick={() => setIsArModalOpen(true)}
+                  className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm hover:opacity-95 transition-opacity cursor-pointer"
+                >
+                  <Box size={14} />
+                  <span>AR Room Try-On</span>
+                </button>
+
+                <button
+                  onClick={() => setIsWalkthroughOpen(true)}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm hover:bg-emerald-700 transition-colors cursor-pointer"
+                >
+                  <Video size={14} />
+                  <span>Live Landlord Walkthrough</span>
+                </button>
+
+                <button
+                  onClick={() => setIsSplitPayOpen(true)}
+                  className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-sm hover:opacity-95 transition-opacity cursor-pointer"
+                >
+                  <Calculator size={14} />
+                  <span>Split Rent (Split&Pay™)</span>
+                </button>
+              </div>
+            </div>
+
+            {/* VIRTUAL TOUR & AR HUB SECTION */}
+            <div id="virtual-tour-section" className="space-y-6">
+              <VirtualTourViewer propertyTitle={p.title} />
+              <PropertyTimeLapse propertyTitle={p.title} />
+              <VirtualOpenHouse propertyTitle={p.title} />
+              <StudentTestimonialsVideo propertyTitle={p.title} />
             </div>
 
             {/* Amenities Card */}
@@ -544,9 +639,26 @@ export const PropertyDetail = () => {
                               : t('property.sections.callNow')}
                           </span>
                         </a>
+                        <WhatsAppButton
+                          phone={gatedData?.contact_phone}
+                          propertyTitle={p.title}
+                          price={p.price}
+                          city={p.city}
+                          area={p.area}
+                          label="Chat with Owner on WhatsApp"
+                          className="rounded-full py-3.5"
+                        />
                         <a href={`mailto:${gatedData?.contact_email || ''}`} className="flex items-center justify-center gap-2 w-full px-5 py-3.5 rounded-full bg-white border border-gray-200 text-gray-900 font-bold hover:bg-gray-50 transition-colors shadow-sm text-[15px]">
                           <Mail size={18} /> {t('property.sections.sendEmail')}
                         </a>
+                        {p.landlord_id !== user.id && (
+                          <button
+                            onClick={handleInitiateChat}
+                            className="flex items-center justify-center gap-2 w-full px-5 py-3.5 rounded-full bg-gray-950 text-white font-bold hover:bg-black transition-all duration-200 active:scale-95 shadow-sm text-[15px] border-none outline-none cursor-pointer"
+                          >
+                            <MessageSquare size={18} /> Chat with Owner
+                          </button>
+                        )}
                       </div>
                     ) : (
                       <div className="border border-red-50 rounded-xl p-6 text-center bg-red-50/10 relative overflow-hidden h-48 flex flex-col items-center justify-center shadow-sm">
@@ -734,6 +846,24 @@ export const PropertyDetail = () => {
           </div>
         </div>
       )}
+      {/* AR, Walkthrough & SplitPay Modals */}
+      <ARRoomPreviewModal 
+        isOpen={isArModalOpen} 
+        onClose={() => setIsArModalOpen(false)} 
+        propertyTitle={p.title} 
+      />
+      <LandlordWalkthroughModal 
+        isOpen={isWalkthroughOpen} 
+        onClose={() => setIsWalkthroughOpen(false)} 
+        propertyTitle={p.title} 
+        landlordName={p.profiles?.full_name || p.landlord?.name} 
+      />
+      <SplitPayModal
+        isOpen={isSplitPayOpen}
+        onClose={() => setIsSplitPayOpen(false)}
+        propertyTitle={p.title}
+        basePrice={p.price}
+      />
     </div>
   )
 }
