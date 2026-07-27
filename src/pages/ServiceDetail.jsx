@@ -49,7 +49,7 @@ export const ServiceDetail = () => {
   const { id } = useParams()
   const navigate = useNavigate()
   const dispatch = useDispatch()
-  const { user, profile } = useSelector(s => s.auth)
+  const { user } = useSelector(s => s.auth)
 
   const { 
     currentService, reviews, reviewsLoading, 
@@ -451,7 +451,11 @@ export const ServiceDetail = () => {
           <h2 className="text-2xl font-bold text-gray-900 mb-6 font-display">{t('services.reviews.header')}</h2>
 
           {/* Post Review */}
-          {user && (profile?.role === 'user' || !profile?.role) && (
+          {/* Gate on ownership of *this* listing rather than on role. The old
+              `role === 'user' || !role` check was wrong in both directions: it
+              stopped a provider reviewing anyone else's service, while still
+              letting a user whose role is null review their own. */}
+          {user && service?.provider_id !== user.id && (
             <div className="mb-8 p-6 bg-[#F9F8F6] rounded-2xl border border-gray-100">
               <p className="font-bold text-gray-900 mb-4">{myReview ? t('services.reviews.updateFeedback') : t('services.reviews.shareExperience')}</p>
               <div className="mb-4">
