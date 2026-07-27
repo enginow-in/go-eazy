@@ -13,6 +13,22 @@ const PAGE_SIZE = 12
 // Profile fields joined from profiles table (bio excluded - may not exist in all envs)
 const PUBLIC_PROFILE_FIELDS = 'full_name, avatar_url'
 
+// PostgREST parses `or=(...)` as a comma-separated list of `column.op.value`
+// triples, so interpolating raw user input into that string is a filter
+// injection: a search term containing `,` `.` `(` or `)` is parsed as filter
+// syntax rather than as a value. The two escapes below have to happen in this
+// order.
+//
+// 1. LIKE metacharacters, so a search for "50%" or "a_b" stays literal instead
+//    of turning into a wildcard. PostgreSQL LIKE uses \ as its escape char.
+const escapeLikeValue = (value) => String(value).replace(/([\\%_])/g, '\\$1')
+
+// 2. The PostgREST quoted-value grammar. Wrapping in double quotes is what
+//    stops `,` and `.` from being read as delimiters; inside the quotes, \ and
+//    " themselves have to be backslash-escaped.
+const quoteOrFilterValue = (value) =>
+  `"${String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+
 export const useServices = () => {
   const dispatch = useDispatch()
   const {
@@ -39,7 +55,7 @@ export const useServices = () => {
       if (filters.city)     query = query.ilike('city', `%${filters.city}%`)
       if (filters.area)     query = query.ilike('area', `%${filters.area}%`)
       if (filters.query) {
-        const fq = `%${filters.query}%`
+        const fq = quoteOrFilterValue(`%${escapeLikeValue(filters.query)}%`)
         query = query.or(`name.ilike.${fq},area.ilike.${fq},city.ilike.${fq},description.ilike.${fq}`)
       }
 
