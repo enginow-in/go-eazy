@@ -37,13 +37,13 @@ export const useAuth = () => {
 
   const fetchProfile = async (userId) => {
     try {
-      // First try to fetch
-      let { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .maybeSingle()
-      
+      // Read our own profile through the definer function rather than the
+      // table. email/phone/address/onboarding_data are revoked from
+      // anon/authenticated at the column level, and column grants aren't row
+      // aware, so `select('*')` on the table can no longer return them even for
+      // the owner. get_my_profile() is hard filtered to auth.uid().
+      let { data, error } = await supabase.rpc('get_my_profile')
+
       // If no profile exists (e.g., first-time OAuth), create one automatically
       if (!data && !error) {
 
@@ -62,7 +62,7 @@ export const useAuth = () => {
         const fullName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User'
         const userRole = user?.user_metadata?.role || null
         
-        const { data: newProfile, error: upsertError } = await supabase
+        const { error: upsertError } = await supabase
           .from('profiles')
           .upsert({
             id: userId,
@@ -72,8 +72,6 @@ export const useAuth = () => {
             avatar_url: user?.user_metadata?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${fullName}`,
             created_at: new Date().toISOString()
           })
-          .select()
-          .maybeSingle()
 
         if (upsertError) {
           // ── FK CONSTRAINT GUARD ──
@@ -89,6 +87,11 @@ export const useAuth = () => {
           console.error('Auth: Profile creation failed', upsertError)
           throw upsertError
         }
+
+        // Read the row we just created back through the definer function, for
+        // the same reason as above — the insert cannot RETURN the private
+        // columns any more.
+        const { data: newProfile } = await supabase.rpc('get_my_profile')
         data = newProfile
       } else if (error) {
         // ── FETCH ERROR GUARD ──
@@ -168,13 +171,16 @@ export const useAuth = () => {
   }
 
   const updateProfile = async (updates) => {
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('profiles')
       .update(updates)
       .eq('id', user.id)
-      .select()
-      .maybeSingle()
     if (error) throw error
+
+    // The UPDATE can no longer RETURN the private columns, so read the fresh
+    // row back through the definer function.
+    const { data, error: readError } = await supabase.rpc('get_my_profile')
+    if (readError) throw readError
     dispatch(setProfile(data))
     return data
   }
