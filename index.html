@@ -20,8 +20,19 @@
     <!-- Mapbox GL CSS + JS loaded from CDN (NOT bundled) to prevent
          "Cannot access X before initialization" TDZ error in Vite/Rolldown
          caused by mapbox-gl's internal circular dependencies in its Web Worker -->
-    <link href='https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css' rel='stylesheet' />
-    <script src='https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js'></script>
+    <!-- Pinned to v3.3.0 and integrity-checked. Without SRI, a compromise of
+         api.mapbox.com — or anything able to intercept the response — would run
+         arbitrary script on every page, including the Razorpay checkout pages.
+         If the version is ever bumped, both hashes must be regenerated:
+           curl -sfL <url> | openssl dgst -sha384 -binary | openssl base64 -A
+         A stale hash blocks the resource outright, which is the intended
+         failure mode but will take the map with it. -->
+    <link href='https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css' rel='stylesheet'
+          integrity='sha384-u+wVUwl2ZXoPOrUMU3wYTEFmS6t764q435vp50Tj0SzRboIuzorj6aGCzOsK/YyR'
+          crossorigin='anonymous' />
+    <script src='https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js'
+            integrity='sha384-QhDWlNe46CZbFQWy0V1TD9TYGDGWBqSUyafVPJPqsUSkdANBOblLBczmDJcLlqwL'
+            crossorigin='anonymous'></script>
     
     <!-- Console Cleanup & Permissions Policy -->
     <meta http-equiv="Permissions-Policy" content="accelerometer=(self), gyroscope=(self), magnetometer=(self), camera=(), microphone=(), geolocation=(self)">
